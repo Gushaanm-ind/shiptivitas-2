@@ -1,5 +1,8 @@
 import express from 'express';
 import Database from 'better-sqlite3';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const app = express();
 
@@ -9,8 +12,20 @@ app.get('/', (req, res) => {
   return res.status(200).send({'message': 'SHIPTIVITY API. Read documentation to see API docs'});
 });
 
+const BASE_DIR = path.dirname(fileURLToPath(import.meta.url));
+const DB_PATH = path.join(BASE_DIR, 'clients.db');
+
+// Create the database from clients.sql on first run
+if (!fs.existsSync(DB_PATH)) {
+  const sql = fs.readFileSync(path.join(BASE_DIR, 'clients.sql'), 'utf8')
+    .replace(/^\s*DROP TABLE[^;]*;/i, '');
+  const initDb = new Database(DB_PATH);
+  initDb.exec(sql);
+  initDb.close();
+}
+
 // We are keeping one connection alive for the rest of the life application for simplicity
-const db = new Database('./clients.db');
+const db = new Database(DB_PATH);
 
 // Don't forget to close connection when server gets terminated
 const closeDb = () => db.close();
